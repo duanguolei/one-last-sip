@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Last Sip — the Meng Po Hotline (local demo)</title>
+<style>
+ body{font-family:Georgia,serif;max-width:760px;margin:2rem auto;padding:0 1rem;background:#101418;color:#e8e3d8}
+ h1{font-size:1.7rem;margin-bottom:.2rem}.sub{color:#9aa3ad;font-family:system-ui,sans-serif}
+ #log{background:#1a2129;border:1px solid #2c3644;border-radius:14px;padding:1rem;min-height:300px;display:flex;flex-direction:column;gap:.5rem}
+ .msg{padding:.6rem .85rem;border-radius:14px;max-width:86%;line-height:1.45}
+ .agent{background:#26313f;align-self:flex-start;font-style:italic}
+ .caller{background:#7c2d12;align-self:flex-end;font-family:system-ui,sans-serif}
+ .meta{font-size:.75rem;color:#8b95a1;font-family:system-ui,sans-serif}
+ form{display:flex;gap:.5rem;margin-top:1rem}input{flex:1;padding:.7rem;border-radius:10px;border:1px solid #3a4656;background:#1a2129;color:#fff}
+ button{padding:.7rem 1rem;border-radius:10px;border:0;background:#d97706;color:#111;font-weight:700;cursor:pointer}
+ .row{display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap}.row button{background:#26313f;color:#e8e3d8;font-weight:400;font-family:system-ui,sans-serif}
+</style>
+</head>
+<body>
+<h1>🍵 One Last Sip — the Meng Po Hotline</h1>
+<p class="sub">You are dreaming at Naihe Bridge. Meng Po's soup makes you forget — but you may keep <b>one</b> memory.
+This page simulates the phone call locally; the same story engine answers real calls via Twilio Conversation Relay.</p>
+<div id="log"></div>
+<form id="f"><input id="t" placeholder="Answer Meng Po…" autocomplete="off"><button>Speak</button></form>
+<div class="row">
+ <button data-dtmf="1">1 · person / sweet</button>
+ <button data-dtmf="2">2 · place / bitter</button>
+ <button data-dtmf="3">3 · regret / plain</button>
+ <button data-act="interrupt">⚡ Interrupt her</button>
+ <button data-act="reset">↺ Dream again</button>
+</div>
+<script>
+const log=document.getElementById('log');
+function add(text,who,meta){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;log.appendChild(d);
+ if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;log.appendChild(m)}log.scrollTop=log.scrollHeight}
+async function send(text,action){
+ if(text&&action!=='dtmf')add(text,'caller');
+ if(action==='dtmf')add('⌨ pressed '+text,'caller');
+ const r=await fetch('/api/simulate',{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify({sessionId:'demo',text,action})});
+ const d=await r.json();
+ add(d.reply,'agent',`stage: ${d.stage}`+(d.ticketCode?` · boarding pass ${d.ticketCode} · ${d.gate}`:''));
+}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();const t=document.getElementById('t');if(t.value)send(t.value);t.value=''};
+document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>send('',b.dataset.act));
+document.querySelectorAll('[data-dtmf]').forEach(b=>b.onclick=()=>send(b.dataset.dtmf,'dtmf'));
+send('','reset');
+</script>
+</body>
+</html>
